@@ -1,0 +1,21 @@
+<resources>
+    <string name="app_name">Kroma</string>
+    <string name="auth_tagline_chip">LIVE PHOTO STUDIO</string>
+    <string name="auth_headline">Shoot, grade, and share in real time.</string>
+    <string name="auth_subtitle">Craft custom color-grade filters, remix community looks, and stream moments to a live photo feed.</string>
+    <string name="auth_feat_realtime_title">Real-Time Live Feed</string>
+    <string name="auth_feat_realtime_desc">Instant photo drops, live likes, and threaded comments synced across devices.</string>
+    <string name="auth_feat_filters_title">Custom Filter Darkroom</string>
+    <string name="auth_feat_filters_desc">Dial warmth, contrast, fade, and vignette—then save reusable filter presets.</string>
+    <string name="auth_feat_remix_title">One-Tap Filter Remix</string>
+    <string name="auth_feat_remix_desc">Try any creator’s exact color recipe on your own shots inside the Studio.</string>
+    <string name="auth_privacy_note">Secured with Google Sign-In and private cloud rules.</string>
+    <string name="cd_auth_hero">Prism light refraction in darkroom photography studio</string>
+    <string name="cd_user_avatar">Creator profile avatar</string>
+    <string name="cd_post_photo">Shared filtered photograph</string>
+    <string name="cd_studio_preview">Live filtered photo preview</string>
+    <string name="nav_feed">Feed</string>
+    <string name="nav_studio">Studio</string>
+    <string name="nav_filters">Filters</string>
+    <string name="nav_profile">Profile</string>
+</resources>

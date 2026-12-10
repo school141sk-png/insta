@@ -1,0 +1,6 @@
+{
+  "name": "Kroma",
+  "description": "Real-time photo sharing social app with custom photography filters, live community feed, and interactive photo studio.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

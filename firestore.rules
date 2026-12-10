@@ -1,0 +1,274 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- GLOBAL HARDENED HELPERS ---
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    // --- ENTITY VALIDATION HELPERS ---
+
+    function isValidUserProfile(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 50 &&
+             data.handle is string && data.handle.size() >= 1 && data.handle.size() <= 32 &&
+             data.bio is string && data.bio.size() <= 160 &&
+             (!('photoUrl' in data) || (data.photoUrl is string && data.photoUrl.size() <= 500));
+    }
+
+    function isValidFilterNumbers(data) {
+      return data.brightness is number && data.brightness >= -1.0 && data.brightness <= 1.0 &&
+             data.contrast is number && data.contrast >= 0.5 && data.contrast <= 2.0 &&
+             data.saturation is number && data.saturation >= 0.0 && data.saturation <= 2.0 &&
+             data.warmth is number && data.warmth >= -1.0 && data.warmth <= 1.0 &&
+             data.tint is number && data.tint >= -1.0 && data.tint <= 1.0 &&
+             data.fade is number && data.fade >= 0.0 && data.fade <= 1.0 &&
+             data.vignette is number && data.vignette >= 0.0 && data.vignette <= 1.0;
+    }
+
+    function isValidCustomFilter(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 32 &&
+             isValidFilterNumbers(data);
+    }
+
+    function isValidLikedPost(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.postId is string && isValidId(data.postId);
+    }
+
+    function isValidPost(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 50 &&
+             data.authorHandle is string && data.authorHandle.size() >= 1 && data.authorHandle.size() <= 32 &&
+             (!('authorPhotoUrl' in data) || (data.authorPhotoUrl is string && data.authorPhotoUrl.size() <= 500)) &&
+             data.imageBase64 is string && data.imageBase64.size() >= 10 && data.imageBase64.size() <= 600000 &&
+             data.caption is string && data.caption.size() <= 300 &&
+             data.filterName is string && data.filterName.size() >= 1 && data.filterName.size() <= 40 &&
+             data.filterSummary is string && data.filterSummary.size() <= 80 &&
+             isValidFilterNumbers(data) &&
+             data.visibility in ['public', 'private'] &&
+             data.likesCount is int && data.likesCount >= 0 &&
+             data.commentsCount is int && data.commentsCount >= 0;
+    }
+
+    function isValidComment(data) {
+      return data.postId is string && isValidId(data.postId) &&
+             data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.postOwnerId is string && data.postOwnerId.size() >= 1 && data.postOwnerId.size() <= 128 &&
+             data.postVisibility in ['public', 'private'] &&
+             data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 50 &&
+             data.authorHandle is string && data.authorHandle.size() >= 1 && data.authorHandle.size() <= 32 &&
+             (!('authorPhotoUrl' in data) || (data.authorPhotoUrl is string && data.authorPhotoUrl.size() <= 500)) &&
+             data.text is string && data.text.size() >= 1 && data.text.size() <= 280;
+    }
+
+    // --- COLLECTIONS ---
+
+    match /users/{userId} {
+      allow get, list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll(['userId', 'displayName', 'handle', 'bio', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'displayName', 'handle', 'bio', 'photoUrl', 'createdAt', 'updatedAt']) &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       isValidUserProfile(incoming());
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidUserProfile(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'handle', 'bio', 'photoUrl', 'updatedAt']);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      match /customFilters/{filterId} {
+        allow get: if isOwner(userId) && isValidId(filterId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(filterId) &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().keys().hasAll([
+                           'userId', 'name', 'brightness', 'contrast', 'saturation',
+                           'warmth', 'tint', 'fade', 'vignette', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'name', 'brightness', 'contrast', 'saturation',
+                           'warmth', 'tint', 'fade', 'vignette', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         isValidCustomFilter(incoming());
+
+        allow update: if isOwner(userId) &&
+                         isValidId(filterId) &&
+                         isValidCustomFilter(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'name', 'brightness', 'contrast', 'saturation',
+                           'warmth', 'tint', 'fade', 'vignette', 'updatedAt'
+                         ]);
+
+        allow delete: if isOwner(userId) && isValidId(filterId);
+      }
+
+      match /likedPosts/{postId} {
+        allow get: if isOwner(userId) && isValidId(postId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(postId) &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().postId == postId &&
+                         incoming().keys().hasAll(['userId', 'postId', 'createdAt']) &&
+                         incoming().keys().hasOnly(['userId', 'postId', 'createdAt']) &&
+                         incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                         isValidLikedPost(incoming()) &&
+                         exists(/databases/$(database)/documents/posts/$(postId));
+
+        allow update: if false;
+
+        allow delete: if isOwner(userId) && isValidId(postId);
+      }
+    }
+
+    match /posts/{postId} {
+      allow get: if isSignedIn() &&
+                    isValidId(postId) &&
+                    (existing().visibility == 'public' || existing().userId == request.auth.uid);
+
+      allow list: if isSignedIn() &&
+                     (existing().visibility == 'public' || existing().userId == request.auth.uid);
+
+      allow create: if isSignedIn() &&
+                       isValidId(postId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll([
+                         'userId', 'authorName', 'authorHandle', 'imageBase64', 'caption',
+                         'filterName', 'filterSummary', 'brightness', 'contrast', 'saturation',
+                         'warmth', 'tint', 'fade', 'vignette', 'visibility',
+                         'likesCount', 'commentsCount', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'authorName', 'authorHandle', 'authorPhotoUrl', 'imageBase64', 'caption',
+                         'filterName', 'filterSummary', 'brightness', 'contrast', 'saturation',
+                         'warmth', 'tint', 'fade', 'vignette', 'visibility',
+                         'likesCount', 'commentsCount', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().likesCount == 0 &&
+                       incoming().commentsCount == 0 &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       isValidPost(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(postId) &&
+                       isValidPost(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       (
+                         // Action 1: Post owner edits caption or visibility
+                         (existing().userId == request.auth.uid &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['caption', 'visibility', 'updatedAt'])) ||
+                         // Action 2: Authenticated viewer likes post atomically with likedPosts doc creation
+                         ((existing().visibility == 'public' || existing().userId == request.auth.uid) &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['likesCount', 'updatedAt']) &&
+                          incoming().likesCount == existing().likesCount + 1 &&
+                          existsAfter(/databases/$(database)/documents/users/$(request.auth.uid)/likedPosts/$(postId))) ||
+                         // Action 3: Authenticated viewer unlikes post atomically with likedPosts doc deletion
+                         ((existing().visibility == 'public' || existing().userId == request.auth.uid) &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['likesCount', 'updatedAt']) &&
+                          existing().likesCount > 0 &&
+                          incoming().likesCount == existing().likesCount - 1 &&
+                          !existsAfter(/databases/$(database)/documents/users/$(request.auth.uid)/likedPosts/$(postId))) ||
+                         // Action 4: Authenticated viewer adds comment (increments commentsCount)
+                         ((existing().visibility == 'public' || existing().userId == request.auth.uid) &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['commentsCount', 'updatedAt']) &&
+                          incoming().commentsCount == existing().commentsCount + 1) ||
+                         // Action 5: Comment deletion decrements commentsCount
+                         ((existing().visibility == 'public' || existing().userId == request.auth.uid) &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['commentsCount', 'updatedAt']) &&
+                          existing().commentsCount > 0 &&
+                          incoming().commentsCount == existing().commentsCount - 1)
+                       );
+
+      allow delete: if isSignedIn() &&
+                       isValidId(postId) &&
+                       existing().userId == request.auth.uid;
+
+      match /comments/{commentId} {
+        allow get: if isSignedIn() &&
+                      isValidId(postId) &&
+                      isValidId(commentId) &&
+                      (existing().postVisibility == 'public' ||
+                       existing().postOwnerId == request.auth.uid ||
+                       existing().userId == request.auth.uid);
+
+        allow list: if isSignedIn() &&
+                       (existing().postVisibility == 'public' ||
+                        existing().postOwnerId == request.auth.uid ||
+                        existing().userId == request.auth.uid);
+
+        allow create: if isSignedIn() &&
+                         isValidId(postId) &&
+                         isValidId(commentId) &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().postId == postId &&
+                         incoming().keys().hasAll([
+                           'postId', 'userId', 'postOwnerId', 'postVisibility',
+                           'authorName', 'authorHandle', 'text', 'createdAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'postId', 'userId', 'postOwnerId', 'postVisibility',
+                           'authorName', 'authorHandle', 'authorPhotoUrl', 'text', 'createdAt'
+                         ]) &&
+                         incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                         isValidComment(incoming()) &&
+                         exists(/databases/$(database)/documents/posts/$(postId)) &&
+                         get(/databases/$(database)/documents/posts/$(postId)).data.userId == incoming().postOwnerId &&
+                         get(/databases/$(database)/documents/posts/$(postId)).data.visibility == incoming().postVisibility &&
+                         (incoming().postVisibility == 'public' || incoming().postOwnerId == request.auth.uid);
+
+        allow update: if false;
+
+        allow delete: if isSignedIn() &&
+                         isValidId(postId) &&
+                         isValidId(commentId) &&
+                         (existing().userId == request.auth.uid || existing().postOwnerId == request.auth.uid);
+      }
+    }
+  }
+}

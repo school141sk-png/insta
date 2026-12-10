@@ -1,0 +1,327 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated creator profile metadata owned strictly by the user.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the profile owner."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Creator display name."
+        },
+        "handle": {
+          "type": "string",
+          "description": "Unique creator handle."
+        },
+        "bio": {
+          "type": "string",
+          "description": "Short creator biography."
+        },
+        "photoUrl": {
+          "type": "string",
+          "description": "Optional avatar URL."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when created (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when last updated (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": ["userId", "displayName", "handle", "bio", "createdAt", "updatedAt"]
+    },
+    "CustomFilter": {
+      "title": "CustomFilter",
+      "description": "User-authored custom color grading filter preset.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the preset creator."
+        },
+        "name": {
+          "type": "string",
+          "description": "Preset display name."
+        },
+        "brightness": {
+          "type": "number",
+          "description": "Brightness adjustment (-1.0 to 1.0)."
+        },
+        "contrast": {
+          "type": "number",
+          "description": "Contrast multiplier (0.5 to 2.0)."
+        },
+        "saturation": {
+          "type": "number",
+          "description": "Saturation multiplier (0.0 to 2.0)."
+        },
+        "warmth": {
+          "type": "number",
+          "description": "Color temperature shift (-1.0 to 1.0)."
+        },
+        "tint": {
+          "type": "number",
+          "description": "Green-magenta tint shift (-1.0 to 1.0)."
+        },
+        "fade": {
+          "type": "number",
+          "description": "Matte shadow lift (0.0 to 1.0)."
+        },
+        "vignette": {
+          "type": "number",
+          "description": "Edge vignette intensity (0.0 to 1.0)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when created (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when updated (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "name",
+        "brightness",
+        "contrast",
+        "saturation",
+        "warmth",
+        "tint",
+        "fade",
+        "vignette",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "LikedPost": {
+      "title": "LikedPost",
+      "description": "User-scoped record linking a user to a liked post for atomic like tracking.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the user."
+        },
+        "postId": {
+          "type": "string",
+          "description": "ID of the liked post."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when liked (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": ["userId", "postId", "createdAt"]
+    },
+    "PhotoPost": {
+      "title": "PhotoPost",
+      "description": "Shared or private filtered photo post with baked image data and filter recipe metadata.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the post author."
+        },
+        "authorName": {
+          "type": "string",
+          "description": "Denormalized author display name."
+        },
+        "authorHandle": {
+          "type": "string",
+          "description": "Denormalized author handle."
+        },
+        "authorPhotoUrl": {
+          "type": "string",
+          "description": "Optional denormalized author avatar URL."
+        },
+        "imageBase64": {
+          "type": "string",
+          "description": "Compressed JPEG photo encoded as Base64."
+        },
+        "caption": {
+          "type": "string",
+          "description": "Photo caption."
+        },
+        "filterName": {
+          "type": "string",
+          "description": "Name of applied filter preset."
+        },
+        "filterSummary": {
+          "type": "string",
+          "description": "Human-readable filter recipe summary."
+        },
+        "brightness": {
+          "type": "number",
+          "description": "Brightness setting used."
+        },
+        "contrast": {
+          "type": "number",
+          "description": "Contrast setting used."
+        },
+        "saturation": {
+          "type": "number",
+          "description": "Saturation setting used."
+        },
+        "warmth": {
+          "type": "number",
+          "description": "Warmth setting used."
+        },
+        "tint": {
+          "type": "number",
+          "description": "Tint setting used."
+        },
+        "fade": {
+          "type": "number",
+          "description": "Fade setting used."
+        },
+        "vignette": {
+          "type": "number",
+          "description": "Vignette setting used."
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["public", "private"],
+          "description": "Post visibility scope."
+        },
+        "likesCount": {
+          "type": "integer",
+          "description": "Total number of likes."
+        },
+        "commentsCount": {
+          "type": "integer",
+          "description": "Total number of comments."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when created (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when updated (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "authorName",
+        "authorHandle",
+        "imageBase64",
+        "caption",
+        "filterName",
+        "filterSummary",
+        "brightness",
+        "contrast",
+        "saturation",
+        "warmth",
+        "tint",
+        "fade",
+        "vignette",
+        "visibility",
+        "likesCount",
+        "commentsCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PostComment": {
+      "title": "PostComment",
+      "description": "Comment on a photo post with denormalized visibility metadata for safe listing.",
+      "type": "object",
+      "properties": {
+        "postId": {
+          "type": "string",
+          "description": "Parent post document ID."
+        },
+        "userId": {
+          "type": "string",
+          "description": "Comment author UID."
+        },
+        "postOwnerId": {
+          "type": "string",
+          "description": "Denormalized parent post owner UID."
+        },
+        "postVisibility": {
+          "type": "string",
+          "enum": ["public", "private"],
+          "description": "Denormalized parent post visibility."
+        },
+        "authorName": {
+          "type": "string",
+          "description": "Comment author display name."
+        },
+        "authorHandle": {
+          "type": "string",
+          "description": "Comment author handle."
+        },
+        "authorPhotoUrl": {
+          "type": "string",
+          "description": "Optional comment author avatar URL."
+        },
+        "text": {
+          "type": "string",
+          "description": "Comment text content."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when created (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "postId",
+        "userId",
+        "postOwnerId",
+        "postVisibility",
+        "authorName",
+        "authorHandle",
+        "text",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "#/entities/UserProfile"
+      },
+      "description": "Owner-isolated user profile documents."
+    },
+    "/users/{userId}/customFilters/{filterId}": {
+      "schema": {
+        "$ref": "#/entities/CustomFilter"
+      },
+      "description": "User's saved custom filter presets."
+    },
+    "/users/{userId}/likedPosts/{postId}": {
+      "schema": {
+        "$ref": "#/entities/LikedPost"
+      },
+      "description": "User's liked post index for atomic like/unlike verification."
+    },
+    "/posts/{postId}": {
+      "schema": {
+        "$ref": "#/entities/PhotoPost"
+      },
+      "description": "Real-time photo sharing posts (public feed and private vault)."
+    },
+    "/posts/{postId}/comments/{commentId}": {
+      "schema": {
+        "$ref": "#/entities/PostComment"
+      },
+      "description": "Real-time comments on photo posts."
+    }
+  }
+}
